@@ -1,0 +1,22 @@
+# Core
+pandas>=1.5.0
+pyarrow>=12.0.0        # đọc/ghi parquet
+boto3>=1.26.0          # S3 client
+pyyaml>=6.0            # đọc rules_config.yaml
+
+# NLP / Text
+unidecode>=1.3.6
+
+# Optional (nếu dùng Flask API)
+flask>=2.3.0
+flask-cors>=4.0.0
+waitress>=2.1.2
+
+# Optional (nếu dùng FastAPI)
+fastapi>=0.100.0
+uvicorn>=0.23.0
+
+# Optional (ML)
+scikit-learn>=1.3.0
+numpy>=1.24.0
+openpyxl>=3.1.0

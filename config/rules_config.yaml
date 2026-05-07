@@ -1,0 +1,389 @@
+# =============================================================
+# rules_config.yaml
+# =============================================================
+# Cấu hình toàn bộ pipeline & rule engine.
+# Thay đổi keyword/threshold tại đây, KHÔNG cần sửa code.
+# =============================================================
+
+# ─────────────────────────────────────────────
+# S3 CONFIG
+# ─────────────────────────────────────────────
+s3:
+  input_uri: "s3://your-bucket/labeling/input/"     # Thư mục chứa parquet đầu vào
+  output_uri: "s3://your-bucket/labeling/output/"   # Thư mục ghi kết quả
+  aws_profile: null                                  # null = dùng IAM role / env vars
+  region: null                                       # null = auto-detect
+
+# ─────────────────────────────────────────────
+# PIPELINE CONFIG
+# ─────────────────────────────────────────────
+pipeline:
+  max_workers: 3         # Số process song song (~85% CPU)
+  max_retries: 3         # Số lần retry tối đa mỗi file
+  manifest_path: "manifest/labeling_manifest.db"   # Đường dẫn SQLite manifest
+
+# ─────────────────────────────────────────────
+# COLUMN MAPPING
+# ─────────────────────────────────────────────
+column_mapping:
+  DOANSO_TIENDI_QD: DOANHSO_TIENDI_QD
+  DOANH_SO_TIENDI_QD: DOANHSO_TIENDI_QD
+
+required_columns:
+  - TRANS_REF
+  - TXN_DATE
+  - DOANHSO_TIENDI_QD
+  - TEN_KH_DOI_UNG
+  - FT_CONTENT
+
+# ─────────────────────────────────────────────
+# PERFORMANCE: PRE-FILTER
+# ─────────────────────────────────────────────
+# Trước khi chạy rule nặng (regex/string phức tạp),
+# thực hiện lọc nhanh bằng:
+#   1. min_abs_amount (bỏ qua giao dịch nhỏ)
+#   2. quick_keywords (substring check O(n*m) thay vì regex)
+# ─────────────────────────────────────────────
+
+rules:
+  # ──── GIAO DỊCH ─────────────────────────────
+  giao_dich:
+    - name: cate_03_bds_du_an
+      enabled: true
+      min_abs_amount: 20000000          # Tối thiểu 20 triệu
+      quick_keywords:                   # Cần có ít nhất 1 keyword này
+        - dat
+        - bds
+        - can ho
+        - chung cu
+        - du an
+        - nha
+        - mua
+        - booking
+        - lo dat
+        - block
+        - tang
+
+    - name: cate_04_bds_khong_du_an
+      enabled: true
+      min_abs_amount: 20000000           # Tối thiểu 1 triệu
+      quick_keywords:
+        - bat dong san
+        - dat
+        - nha
+        - bds
+        - biet thu
+        - nha dat
+        - co so
+
+    - name: cate_01_bh_nhan_tho
+      enabled: false
+      min_abs_amount: 100000
+      quick_keywords:
+        - bao hiem
+        - insurance
+        - nhan tho
+        - phi bh
+        - dong phi
+        - nop phi
+
+    - name: cate_02_bh_phi_nhan_tho
+      enabled: false
+      min_abs_amount: 100000
+      quick_keywords:
+        - bao hiem
+        - insurance
+        - phi nhan tho
+        - tai nan
+        - suc khoe
+        - xe
+
+    - name: cate_05_ccq
+      enabled: false
+      min_abs_amount: 500000
+      quick_keywords:
+        - chung chi quy
+        - ccq
+        - mua ccq
+        - quy mo
+
+    - name: cate_06_trai_phieu
+      enabled: false
+      min_abs_amount: 1000000
+      quick_keywords:
+        - trai phieu
+        - bond
+        - mua trai phieu
+
+    - name: cate_07_hoc_phi
+      enabled: false
+      min_abs_amount: 100000
+      quick_keywords:
+        - hoc phi
+        - hoc
+        - truong
+        - khoa hoc
+        - dao tao
+        - tuition
+
+    - name: cate_08_cong_chung
+      enabled: false
+      min_abs_amount: 50000
+      quick_keywords:
+        - cong chung
+        - phi cong chung
+        - hop dong cong chung
+
+    - name: cate_09_ve_may_bay
+      enabled: false
+      min_abs_amount: 100000
+      quick_keywords:
+        - may bay
+        - flight
+        - ve may bay
+        - ve bay
+        - airline
+
+    - name: cate_10_du_lich
+      enabled: false
+      min_abs_amount: 500000
+      quick_keywords:
+        - du lich
+        - tour
+        - travel
+        - resort
+        - khach san
+
+    - name: cate_11_quang_cao
+      enabled: false
+      min_abs_amount: 100000
+      quick_keywords:
+        - quang cao
+        - facebook
+        - google ads
+        - advertising
+        - ads
+
+    - name: cate_12_logistics
+      enabled: false
+      min_abs_amount: 100000
+      quick_keywords:
+        - van chuyen
+        - logistics
+        - shipping
+        - giao hang
+        - phi van chuyen
+
+    - name: cate_13_tre_em
+      enabled: false
+      min_abs_amount: 50000
+      quick_keywords:
+        - tre em
+        - be
+        - thieu nhi
+        - mam non
+        - baby
+
+    - name: cate_14_vang
+      enabled: false
+      min_abs_amount: 500000
+      quick_keywords:
+        - vang
+        - gold
+        - bac
+        - kim loai quy
+        - do trang suc
+
+    - name: cate_15_an_uong
+      enabled: false
+      min_abs_amount: 50000
+      quick_keywords:
+        - nha hang
+        - an uong
+        - quan an
+        - thuc pham
+
+    - name: cate_16_homestay
+      enabled: false
+      min_abs_amount: 200000
+      quick_keywords:
+        - homestay
+        - nghi duong
+        - thue phong
+        - villa
+
+    - name: cate_17_tham_dinh
+      enabled: false
+      min_abs_amount: 500000
+      quick_keywords:
+        - tham dinh
+        - dinh gia
+        - valuation
+
+    - name: cate_18_chung_cu
+      enabled: false
+      min_abs_amount: 100000
+      quick_keywords:
+        - phi chung cu
+        - quan ly chung cu
+        - phi dich vu
+
+    - name: cate_19_du_hoc
+      enabled: false
+      min_abs_amount: 1000000
+      quick_keywords:
+        - du hoc
+        - study abroad
+        - visa
+        - hoc bong
+
+    - name: cate_20_san_tmdt
+      enabled: false
+      min_abs_amount: 50000
+      quick_keywords:
+        - shopee
+        - lazada
+        - tiki
+        - tmdt
+        - e-commerce
+
+  # ──── TÊN KHÁCH HÀNG ────────────────────────
+  ten_kh:
+    - name: cate_05_bat_dong_san
+      enabled: true
+      quick_keywords:
+        - bat dong san
+        - bds
+        - real estate
+        - dia oc
+        - nha dat
+        - property
+        - can ho
+        - chung cu
+        - du an
+        - khu do thi
+
+    - name: cate_01_bao_hiem_xa_hoi
+      enabled: false
+      quick_keywords:
+        - bao hiem xa hoi
+        - bhxh
+        - bhyt
+        - bao hiem y te
+
+    - name: cate_02_ve_may_bay
+      enabled: false
+      quick_keywords:
+        - airline
+        - aviation
+        - may bay
+        - airports
+
+    - name: cate_03_bao_hiem_nhan_tho
+      enabled: false
+      quick_keywords:
+        - nhan tho
+        - life insurance
+        - bao viet
+        - manulife
+        - prudential
+        - aia
+        - sunlife
+
+    - name: cate_04_bao_hiem_khac
+      enabled: false
+      quick_keywords:
+        - bao hiem
+        - insurance
+        - phi nhan tho
+
+    - name: cate_06_chung_khoan
+      enabled: false
+      quick_keywords:
+        - chung khoan
+        - securities
+        - stock
+        - broker
+
+    - name: cate_07_08_truong_hoc
+      enabled: false
+      quick_keywords:
+        - truong
+        - hoc vien
+        - dai hoc
+        - school
+        - university
+
+    - name: cate_09_van_chuyen
+      enabled: false
+      quick_keywords:
+        - van chuyen
+        - logistics
+        - giao nhan
+        - viet hung
+
+    - name: cate_10_11_12_benh_vien
+      enabled: false
+      quick_keywords:
+        - benh vien
+        - phong kham
+        - bv
+        - hospital
+        - clinic
+
+    - name: cate_13_cong_chung
+      enabled: false
+      quick_keywords:
+        - cong chung
+        - notary
+
+    - name: cate_14_vang_bac
+      enabled: false
+      quick_keywords:
+        - vang
+        - bac
+        - gold
+        - silver
+
+    - name: cate_15_be_thieu_nhi
+      enabled: false
+      quick_keywords:
+        - thieu nhi
+        - tre em
+        - mam non
+
+    - name: cate_16_quang_cao
+      enabled: false
+      quick_keywords:
+        - marketing
+        - quang cao
+        - digital
+        - media
+
+    - name: cate_17_quy_dau_tu
+      enabled: false
+      quick_keywords:
+        - quy dau tu
+        - fund
+        - investment
+
+    - name: cate_18_tham_dinh_tai_san
+      enabled: false
+      quick_keywords:
+        - tham dinh
+        - dinh gia
+        - valuation
+
+    - name: cate_19_du_hoc
+      enabled: false
+      quick_keywords:
+        - du hoc
+        - overseas
+
+    - name: cate_20_san_tmdt
+      enabled: false
+      quick_keywords:
+        - shopee
+        - lazada
+        - tiki
+        - tmdt
